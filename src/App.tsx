@@ -14,6 +14,7 @@ import { filterMembers } from './lib/memberSearch';
 import { memberExpiryTime, memberState, memberStatusLabel } from './lib/memberStatus';
 import LoginVideoBackground from './components/LoginVideoBackground';
 import { useArtifactProgress } from './lib/useArtifactProgress';
+import SiteAnalytics from './components/SiteAnalytics';
 import { buildArtifactList, type LearningArtifact } from './lib/artifactProgress';
 import { AI_OS_GROUP, AI_OS_TIER, canAccessAifModule, canAccessPromptStudio, INTERNAL_PRESENTATION_MODULES, isInternalPresentationModule } from './lib/access';
 import {
@@ -780,14 +781,14 @@ function MateriView({ canManageInternal }: { canManageInternal: boolean }) {
 
 function AdminView() { return <MemberManagement />; }
 
-function DashboardView({ user, forcePasswordReset = false }: { user: User, forcePasswordReset?: boolean }) {
+function DashboardView({ user, forcePasswordReset = false, previewTier }: { user: User; forcePasswordReset?: boolean; previewTier?: 'Internal' | 'Professional' }) {
   const artifactProgress = useArtifactProgress(user.id);
   const userEmail = user.email || '';
   const [accessConfig, setAccessConfig] = useState<MemberAccessConfig | undefined>();
   const [allowedPortals, setAllowedPortals] = useState<string[]>(['aif']);
-  const [currentPortal, setCurrentPortal] = useState<'hub' | 'aif' | 'idl' | 'sinad'>('hub');
-  const [sinadAccess, setSinadAccess] = useState({ tier: 'Professional', materi: false, exercise: false });
-  const [isLoadingPortals, setIsLoadingPortals] = useState(true);
+  const [currentPortal, setCurrentPortal] = useState<'hub' | 'aif' | 'idl' | 'sinad'>(previewTier ? 'aif' : 'hub');
+  const [sinadAccess, setSinadAccess] = useState<{ tier: string; materi: boolean; exercise: boolean }>({ tier: previewTier || 'Professional', materi: false, exercise: false });
+  const [isLoadingPortals, setIsLoadingPortals] = useState(!previewTier);
   const [profileError, setProfileError] = useState(false);
 
   const getPortalName = (id: string) => {
@@ -797,7 +798,7 @@ function DashboardView({ user, forcePasswordReset = false }: { user: User, force
     return 'sinau.tech — Area Member';
   };
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'admin' | 'materi' | 'prompts'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'admin' | 'materi' | 'prompts' | 'site-analytics'>('dashboard');
   const [isAdmin, setIsAdmin] = useState(userEmail === 'stephen.tssgroup@gmail.com');
   const [selectedModule, setSelectedModule] = useState<any>(null);
   const [loadingModule, setLoadingModule] = useState<string | null>(null);
@@ -871,6 +872,7 @@ function DashboardView({ user, forcePasswordReset = false }: { user: User, force
   const canAccessModule = (moduleId: string) => {
     return allowedPortals.includes('aif') && canAccessAifModule(sinadAccess.tier, moduleId, accessConfig);
   };
+  const canOpenSiteAnalytics = !isLoadingPortals && !profileError && canAccessModule(INTERNAL_PRESENTATION_MODULES[0].id);
 
   const [openingMaterial, setOpeningMaterial] = useState<string | null>(null);
   const [materialOpenFailed, setMaterialOpenFailed] = useState(false);
@@ -947,6 +949,7 @@ function DashboardView({ user, forcePasswordReset = false }: { user: User, force
   };
 
   useEffect(() => {
+    if (previewTier) return;
     let isMounted = true;
     const loadMemberData = async () => {
       let data;
@@ -1002,13 +1005,14 @@ function DashboardView({ user, forcePasswordReset = false }: { user: User, force
       window.removeEventListener('membership-access-saved', loadMemberData);
       window.removeEventListener('focus', loadMemberData);
     };
-  }, [user.id, user.email]);
+  }, [user.id, user.email, previewTier]);
 
   useEffect(() => {
     if (isLoadingPortals) return;
     if (selectedModule && !canAccessModule(selectedModule.id)) { setSelectedModule(null); setSelectedHtmlData(null); }
     if (activeTab === 'prompts' && !canOpenPromptDatabase || activeTab === 'admin' && !isAdmin) setActiveTab('dashboard');
-  }, [accessConfig, allowedPortals, isLoadingPortals, isAdmin, activeTab]);
+    if (activeTab === 'site-analytics' && !canOpenSiteAnalytics) setActiveTab('dashboard');
+  }, [accessConfig, allowedPortals, isLoadingPortals, isAdmin, activeTab, canOpenSiteAnalytics]);
 
   const handleLogout = async () => {
     try {
@@ -1075,6 +1079,14 @@ function DashboardView({ user, forcePasswordReset = false }: { user: User, force
               aria-current={activeTab === 'dashboard' ? 'page' : undefined}
               className={cn("px-3 py-2 rounded-lg cursor-pointer", activeTab === 'dashboard' ? 'bg-[#001E3C] text-white font-bold' : 'text-light-md hover:bg-white')}
             >Modul Belajar</button>
+          )}
+          {currentPortal === 'aif' && canOpenSiteAnalytics && (
+            <button
+              type="button"
+              onClick={() => { setActiveTab('site-analytics'); window.scrollTo({ top: 0 }); }}
+              aria-current={activeTab === 'site-analytics' ? 'page' : undefined}
+              className={cn('px-3 py-2 rounded-lg cursor-pointer', activeTab === 'site-analytics' ? 'bg-[#001E3C] text-white font-bold' : 'text-light-md hover:bg-white')}
+            >Analitik Situs</button>
           )}
           {canOpenPromptDatabase ? (
             <button
@@ -1563,6 +1575,8 @@ function DashboardView({ user, forcePasswordReset = false }: { user: User, force
           canOpenPromptDatabase
             ? <PromptDatabaseView initialMenu={promptStudioInitialMenu} materials={promptMaterials} isAdmin={isAdmin} onBack={() => { setActiveTab('dashboard'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
             : <div className="p-12 text-center font-body text-light-md">Akses Prompt Studio tidak tersedia untuk akun ini.</div>
+        ) : activeTab === 'site-analytics' ? (
+          canOpenSiteAnalytics && <SiteAnalytics preview={!!previewTier} />
         ) : activeTab === 'admin' ? (
           <AdminView />
         ) : (
@@ -1629,6 +1643,10 @@ export default function App() {
   }} />;
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'member-access') {
     return <main className="min-h-screen bg-[#F7F9FC] p-4 md:p-10"><div className="max-w-5xl mx-auto"><a href="/" className="inline-block font-body text-[#005287] mb-6">← Kembali ke portal</a><LocalMemberListPreview /></div></main>;
+  }
+  const analyticsPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview');
+  if (analyticsPreview === 'site-analytics' || analyticsPreview === 'site-analytics-non-internal') {
+    return <DashboardView user={{ id: 'local-site-analytics-preview', app_metadata: {}, user_metadata: {}, aud: 'authenticated', created_at: '' }} previewTier={analyticsPreview === 'site-analytics' ? 'Internal' : 'Professional'} />;
   }
   return <Application />;
 }

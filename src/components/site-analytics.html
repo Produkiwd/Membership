@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pemantauan GA4 · sinau.tech</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Montserrat:wght@600;700;800&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --navy: #001e3c;
+  --gold: #fcb528;
+  --paper: #f7f9fc;
+  --muted: #53677b;
+  --border: #dce5ee;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --ease-out: cubic-bezier(.2,.75,.25,1);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--paper); color: var(--navy); font: 1rem/1.5 Carlito, Calibri, Arial, sans-serif }
+button, input, select { font: inherit }
+h1, h2, .wordmark, .counter, .point { font-family: Montserrat, Arial, sans-serif }
+.wrap { max-width: 1312px; margin-inline: auto; padding-inline: var(--gutter) }
+header { background: var(--navy); color: white }
+.masthead { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: 1.1rem; border-bottom: 1px solid #ffffff24 }
+.wordmark { font-weight: 800; font-size: 1.2rem; white-space: nowrap }
+.wordmark span { color: var(--gold) }
+.badge { display: flex; align-items: center; gap: .5rem; border: 1px solid #ffffff42; padding: .32rem .65rem; border-radius: 2rem; font-size: .85rem }
+.badge::before { content: ""; width: .46rem; height: .46rem; flex: none; border-radius: 50%; background: var(--gold) }
+.hero { padding-block: clamp(1.7rem, 4vw, 3.3rem) 3.75rem }
+h1 { font-size: clamp(1.9rem, 5vw, 3.35rem); margin: 0; line-height: 1.13; letter-spacing: -.045em; text-wrap: balance }
+.intro { color: #dce5ee; margin: .7rem 0 0; max-width: 42rem }
+h2 { font-size: 1.16rem; margin: 0; letter-spacing: -.025em; text-wrap: balance }
+.filters, .panel { background: white; border: 1px solid var(--border); border-radius: 1.15rem; box-shadow: 0 6px 22px #001e3c08 }
+.filters { position: relative; margin-top: -1.8rem; display: grid; grid-template-columns: 1fr 1fr 1.6fr auto; gap: .85rem; padding: 1rem; align-items: end }
+.field { min-width: 0 }
+label { font-weight: 700; font-size: .88rem; display: block; margin-bottom: .2rem }
+input, select, button { min-height: 2.8rem; border-radius: .65rem; border: 1px solid #adbed0; padding: .45rem .65rem; color: var(--navy); background: white; width: 100%; min-width: 0 }
+button { background: var(--gold); border-color: var(--gold); padding-inline: 1.4rem; font-weight: 700; cursor: pointer }
+button:hover { background: #ffc550 }
+button:disabled { opacity: .65; cursor: wait }
+:focus-visible { outline: 3px solid #007a95; outline-offset: 2px }
+.notice { color: var(--muted); margin: .65rem 0 1rem; min-height: 1.5em; font-size: .91rem }
+.report { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; gap: 1rem }
+.panel { padding: clamp(1rem, 2vw, 1.5rem); min-width: 0 }
+.section-head { display: flex; justify-content: space-between; gap: .85rem; align-items: start }
+.section-head p, .events-panel > p { margin: .25rem 0 0; color: var(--muted); font-size: .93rem }
+.point { font-size: clamp(1.25rem, 3vw, 2.4rem); line-height: 1.13; text-align: right; font-variant-numeric: tabular-nums }
+.point small { display: block; margin-top: .3rem; font: .82rem Carlito, Calibri, Arial, sans-serif; color: var(--muted); white-space: nowrap }
+.stats { list-style: none; margin: .7rem 0 0; padding: 0 }
+.stat { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .2rem .7rem; border-bottom: 1px solid var(--border); padding-block: .72rem; min-width: 0 }
+.stat:last-child { border-bottom: 0; padding-bottom: 0 }
+.stat-label { font-weight: 700; line-height: 1.2 }
+.counter { grid-column: 2; grid-row: 1 / span 2; font-size: 1.3rem; font-variant-numeric: tabular-nums }
+.event-code { color: var(--muted); font: .72rem/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere }
+canvas { display: block; width: 100%; height: clamp(210px, 26vw, 300px); margin-top: 1.25rem }
+.empty { padding-block: 3rem; color: var(--muted); text-align: center }
+.table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+.table th, .table td { padding: .55rem .25rem; text-align: left; border-bottom: 1px solid var(--border) }
+.table td:last-child, .table th:last-child { text-align: right }
+details { margin-top: .9rem; border-top: 1px solid var(--border); padding-top: .75rem }
+summary { cursor: pointer; color: #005287; font-weight: 700 }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; color: var(--muted); font-size: .84rem; padding-block: 1.45rem }
+@media (prefers-reduced-motion: no-preference) {
+  .hero h1, .hero .intro, .filters, .report {
+    animation: enter 420ms var(--ease-out) backwards;
+  }
+  .hero .intro { animation-delay: 55ms }
+  .filters { animation-delay: 95ms }
+  .report { animation-delay: 155ms }
+  .stat { animation: enter 320ms var(--ease-out) var(--delay) backwards }
+  button { transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease }
+  button:hover:not(:disabled) { box-shadow: 0 4px 12px #001e3c24; transform: translateY(-1px) }
+  button:active:not(:disabled) { transform: translateY(1px) }
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(8px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+@media (max-width: 810px) {
+  .report { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 570px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem }
+  .page-field, .filters button { grid-column: 1 / -1 }
+  .point small { white-space: normal }
+  .badge { font-size: .76rem }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap"><div class="masthead">
+    <strong class="wordmark"><span>sinau</span>.tech</strong>
+    <span class="badge" id="source">Memuat data</span>
+  </div></div>
+  <div class="hero wrap">
+    <h1>Pemantauan situs</h1>
+    <p class="intro">Lihat siapa yang kembali dan apa yang dilakukan pengunjung di sinau.tech.</p>
+  </div>
+</header>
+<main class="wrap">
+  <form class="filters" id="filters">
+    <div class="field"><label for="start">Dari tanggal</label><input id="start" type="date" required></div>
+    <div class="field"><label for="end">Sampai tanggal</label><input id="end" type="date" required></div>
+    <div class="field page-field"><label for="page">Halaman</label><select id="page"></select></div>
+    <button id="apply" type="submit">Terapkan</button>
+  </form>
+  <p class="notice" id="notice" role="status"></p>
+  <div class="report">
+  <section class="panel" aria-labelledby="trend-title">
+    <div class="section-head">
+      <div><h2 id="trend-title">Pengunjung yang kembali</h2><p>Jumlah pengguna aktif yang kembali, per hari</p></div>
+      <strong class="point" id="latest"></strong>
+    </div>
+    <canvas id="trend" role="img" aria-label="Grafik harian pengunjung yang kembali. Angka tersedia di tabel di bawah grafik."></canvas>
+    <p class="empty" id="empty" hidden>Belum ada data untuk filter ini.</p>
+    <details id="trend-details"><summary>Lihat data harian</summary><table class="table"><thead><tr><th>Tanggal</th><th>Jumlah</th></tr></thead><tbody id="daily"></tbody></table></details>
+  </section>
+  <section class="panel events-panel" aria-labelledby="events-title">
+    <h2 id="events-title">Aktivitas pengunjung</h2>
+    <p>Jumlah kejadian pada periode terpilih</p>
+    <ul class="stats" id="stats"></ul>
+  </section>
+  </div>
+  <footer><span>© sinau.tech · A platform by Tjitra &amp; Associates × IWDemy — Insight Web Academy</span><span>Google Analytics 4 · G-7847WNKRX3</span></footer>
+</main>
+<script>
+const events = [
+  ['coba_selesai','Latihan sampai langkah 3'],
+  ['klik_aif_connect','Klik jadwal AIF Connect'],
+  ['daftar_weekly','Pendaftaran Weekly'],
+  ['artikel_ke_perpustakaan','Artikel ke Perpustakaan'],
+  ['artikel_selesai','Gulir hingga 75% artikel']
+];
+const pages = [
+  ['','Semua halaman'], ['/','Beranda'], ['/insight','Insight'], ['/knowledge','Perpustakaan'], ['/about','Tentang'],
+  ['/insight/meeting-minutes-ai-tidak-konsisten','Artikel · Meeting minutes'], ['/insight/tim-kembali-ke-cara-lama-setelah-pelatihan-ai','Artikel · Tim kembali ke cara lama'],
+  ['/insight/bukan-salah-ai-nya-jawaban-tidak-pas','Artikel · Bukan salah AI-nya'], ['/insight/37-persen-waktu-dihemat','Artikel · Dari 45 menit jadi 10 menit'],
+  ['/insight/standar-cara-kerja-ai-dimulai-satu-orang','Artikel · Standar cara kerja'], ['/insight/cara-kerja-ai-tidak-bisa-diulang','Artikel · Cara kerja AI tak bisa diulang']
+];
+const day = 86400000;
+const number = new Intl.NumberFormat('id-ID');
+const shortDate = new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
+const localDay = date => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(date);
+const today = localDay(new Date());
+const byId = id => document.getElementById(id);
+const start = byId('start'), end = byId('end'), page = byId('page');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let trend = [];
+let trendAnimation;
+const preview = document.body.hasAttribute('data-preview');
+const reportPort = preview ? null : new Promise(resolve => {
+  function connect(event) {
+    if (event.source !== parent || event.data !== 'site-analytics' || !event.ports[0]) return;
+    window.removeEventListener('message', connect);
+    resolve(event.ports[0]);
+  }
+  window.addEventListener('message', connect);
+});
+
+start.value = localDay(new Date(Date.now() - 6 * day));
+end.value = today;
+start.max = end.max = today;
+for (const [path,label] of pages) page.add(new Option(label,path));
+
+function dates(from,to) {
+  const result = [];
+  for (let time = Date.parse(from); time <= Date.parse(to); time += day) result.push(new Date(time).toISOString().slice(0,10));
+  return result;
+}
+
+function demoReport(from,to,path) {
+  const eventCounts = Object.fromEntries(events.map(([id])=>[id,0]));
+  const returning = [];
+  const selectedPages = pages.slice(1).filter(([value])=>!path || path===value);
+  for (const date of dates(from,to)) {
+    const seed = Math.floor(Date.parse(date)/day);
+    if ((Date.parse(today)-Date.parse(date))/day >= 28) continue;
+    let users = 0;
+    for (const [value] of selectedPages) {
+      const index = pages.findIndex(([key])=>key===value);
+      users += 2+(seed*index*7+index*3)%14;
+      if (value==='/') {
+        eventCounts.coba_selesai += 9+seed%9;
+        eventCounts.klik_aif_connect += 2+seed%5;
+      }
+      if (value==='/' || value==='/insight' || value.startsWith('/insight/')) eventCounts.daftar_weekly += (seed+index)%3===0 ? 1 : 0;
+      if (value.startsWith('/insight/')) {
+        eventCounts.artikel_selesai += 3+(seed*index)%8;
+        eventCounts.artikel_ke_perpustakaan += (seed+index)%4;
+      }
+    }
+    returning.push({date,users});
+  }
+  return {mode:'demo',eventCounts,returning};
+}
+
+function drawTrend() {
+  const canvas = byId('trend');
+  if (!trend.length) return;
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  const pixelRatio = window.devicePixelRatio || 1;
+  canvas.width = width*pixelRatio; canvas.height = height*pixelRatio;
+  const ctx = canvas.getContext('2d'); ctx.scale(pixelRatio,pixelRatio);
+  const left = 36, right = width-16, top = 12, bottom = height-31;
+  const high = Math.max(4, Math.ceil(Math.max(...trend.map(row=>row.users))/4)*4);
+  const x = i => trend.length===1 ? (left+right)/2 : left+(right-left)*i/(trend.length-1);
+  const y = count => bottom-(bottom-top)*count/high;
+  ctx.font = '12px Carlito, Arial'; ctx.fillStyle = '#53677b';
+  ctx.textAlign = 'right';
+  for (let n=0;n<=4;n++) {
+    const value = n*high/4, lineY=y(value);
+    ctx.strokeStyle='#dce5ee'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(left,lineY); ctx.lineTo(right,lineY); ctx.stroke();
+    ctx.fillText(number.format(value),left-7,lineY+4);
+  }
+  const path = () => trend.forEach((row,i)=>i===0 ? ctx.moveTo(x(i),y(row.users)) : ctx.lineTo(x(i),y(row.users)));
+  const fill = ctx.createLinearGradient(0,top,0,bottom);
+  fill.addColorStop(0,'#fcb52844'); fill.addColorStop(1,'#fcb52800');
+  ctx.beginPath();path();ctx.lineTo(x(trend.length-1),bottom);ctx.lineTo(x(0),bottom);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+  ctx.beginPath();path();ctx.strokeStyle='#001e3c';ctx.lineWidth=2.5;ctx.stroke();
+  if(trend.length<=14) {
+    trend.forEach((row,i)=>{
+      ctx.beginPath();ctx.arc(x(i),y(row.users),3,0,Math.PI*2);ctx.fillStyle='white';ctx.fill();ctx.stroke();
+    });
+  }
+  const last=trend.at(-1);ctx.beginPath();ctx.arc(x(trend.length-1),y(last.users),5,0,Math.PI*2);ctx.fillStyle='#fcb528';ctx.fill();ctx.stroke();
+  ctx.fillStyle='#53677b';ctx.textAlign='center';
+  const ticks=Math.min(trend.length,width<470?3:6);
+  for(let i=0;i<ticks;i++){
+    const index=ticks===1?0:Math.round(i*(trend.length-1)/(ticks-1));
+    ctx.fillText(shortDate.format(new Date(trend[index].date)),Math.min(right-10,Math.max(left+5,x(index))),height-8);
+  }
+}
+
+function render(data,from,to) {
+  const isDemo = data.mode==='demo';
+  byId('source').textContent = isDemo ? 'Pratinjau · Data demo' : 'Terhubung ke GA4';
+  byId('notice').textContent = isDemo ? 'Pratinjau desain dengan angka contoh.'
+    : 'Jumlah event dan pengunjung berasal dari GA4. Data hari ini dapat berubah.';
+  const figures = events.map(([code,label],index)=>{
+    const card=document.createElement('li');card.className='stat';
+    card.style.setProperty('--delay', `${index * 55}ms`);
+    const title=document.createElement('span');title.className='stat-label';title.textContent=label;
+    const value=document.createElement('strong');value.className='counter';value.textContent=number.format(data.eventCounts[code]??0);
+    const tag=document.createElement('code');tag.className='event-code';tag.textContent=code;
+    card.append(title,tag,value);return card;
+  });
+  byId('stats').replaceChildren(...figures);
+  const byDate=new Map(data.returning.map(row=>[row.date,row.users]));
+  const lastReturned=data.returning.at(-1)?.date;
+  trend=data.returning.length ? dates(from,lastReturned>to?to:lastReturned).map(date=>({date,users:byDate.get(date)??0})) : [];
+  const canvas = byId('trend');
+  trendAnimation?.cancel();
+  canvas.hidden = !trend.length;
+  byId('empty').hidden = !!trend.length;
+  byId('trend-details').hidden = !trend.length;
+  byId('latest').replaceChildren();
+  if(trend.length) {
+    const last=trend.at(-1), label=document.createElement('small');label.textContent='Pada '+shortDate.format(new Date(last.date));
+    byId('latest').append(number.format(last.users),label);
+  }
+  byId('daily').replaceChildren(...trend.map(row=>{
+    const tr=document.createElement('tr');tr.insertCell().textContent=shortDate.format(new Date(row.date));
+    tr.insertCell().textContent=number.format(row.users);return tr;
+  }));
+  drawTrend();
+  if (trend.length && !reducedMotion.matches) {
+    trendAnimation = canvas.animate(
+      [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }],
+      { duration: 620, easing: 'cubic-bezier(.2,.75,.25,1)' }
+    );
+  }
+}
+
+async function update() {
+  const from=start.value,to=end.value,path=page.value,span=Date.parse(to)-Date.parse(from);
+  if(span<0 || span>365*day){
+    byId('notice').textContent='Pilih rentang tanggal yang berurutan, maksimal 366 hari.';return;
+  }
+  byId('apply').disabled=true;
+  try {
+    if (preview) { render(demoReport(from,to,path),from,to); return; }
+    const port = await reportPort;
+    const data = await new Promise((resolve, reject) => {
+      port.onmessage = ({ data }) => {
+        if (data.error) reject(new Error(data.error));
+        else resolve(data.report);
+      };
+      port.postMessage({ from, to, path });
+    });
+    render(data,from,to);
+  } catch(error){
+    byId('source').textContent='Data GA4 belum tersedia';
+    byId('notice').textContent=error.message;
+    byId('stats').replaceChildren();
+    byId('latest').replaceChildren();
+    byId('daily').replaceChildren();
+    byId('trend').hidden = byId('trend-details').hidden = true;
+    trend = [];
+  }
+  finally{byId('apply').disabled=false;}
+}
+
+byId('filters').addEventListener('submit',event=>{event.preventDefault();update();});
+reducedMotion.addEventListener('change', event => {
+  if (event.matches) trendAnimation?.cancel();
+});
+new ResizeObserver(drawTrend).observe(byId('trend'));
+update();
+</script>
+</body>
+</html>

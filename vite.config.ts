@@ -19,6 +19,9 @@ export default defineConfig(({mode}) => {
       },
     },
     server: {
+      proxy: env.VITE_SITE_ANALYTICS_LOCAL === '1' ? {
+        '/__site-analytics': 'http://127.0.0.1:8921',
+      } : undefined,
       watch: {
         ignored: ['**/.local-render-check/**', '**/.codex-worktrees/**', '**/*.log'],
       },
